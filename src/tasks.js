@@ -6,4 +6,52 @@ const tasks = [
 function markDone(list, id) {
   return list.map(t => (t.id === id ? { ...t, done: true } : t));
 }
-module.exports = { tasks, markDone };
+function isValidDue(due) {
+  if (due === null) {
+    return true;
+  }
+  if (typeof due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+    return false;
+  }
+  const [year, month, day] = due.split('-').map(Number);
+  if (month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+function addTask(list, title, due) {
+  if (typeof title !== 'string' || title.trim().length === 0) {
+    throw new Error('Tiêu đề phải là chuỗi khác rỗng');
+  }
+  const trimmedTitle = title.trim();
+  if (trimmedTitle.length > 60) {
+    throw new Error('Tiêu đề tối đa 60 ký tự');
+  }
+  if (!isValidDue(due)) {
+    throw new Error('Hạn phải là null hoặc ngày có thật dạng YYYY-MM-DD');
+  }
+  let maxId = 0;
+  for (const item of list) {
+    const match = /^T(\d+)$/.exec(item.id);
+    if (match) {
+      const num = Number(match[1]);
+      if (num > maxId) {
+        maxId = num;
+      }
+    }
+  }
+  const newTask = {
+    id: 'T' + (maxId + 1),
+    title: trimmedTitle,
+    due,
+    done: false,
+  };
+  return [...list, newTask];
+}
+module.exports = { tasks, markDone, addTask };
